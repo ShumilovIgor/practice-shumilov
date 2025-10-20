@@ -1,0 +1,14 @@
+FROM node:20-alpine AS base
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+RUN npx astro telemetry disable || true
+RUN npm run build
+
+RUN apk add --no-cache curl
+
+EXPOSE 4321
+CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "4321"]
