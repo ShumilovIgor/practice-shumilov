@@ -12,6 +12,12 @@ services:
       - db_data:/var/lib/postgresql/data
     networks: [db, web]
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME} -d ${DATABASE_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   backend:
     build:
@@ -37,7 +43,12 @@ services:
       - "1337:1337"
     networks: [web, db]
     restart: unless-stopped
-
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:1337/_health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   frontend:
     build:
@@ -46,11 +57,15 @@ services:
     container_name: practice_frontend
     env_file: .env
     ports:
-      - "4321:4321"
-      - "${ASTRO_PORT}"
+      - "4321:4321"   # (или: - "${ASTRO_PORT}:4321", но одно из двух)
     networks: [web]
     restart: unless-stopped
-  
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4321/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   haproxy:
     image: haproxy:lts
@@ -62,7 +77,11 @@ services:
       - "${HAPROXY_STATS_PORT}:${HAPROXY_STATS_PORT}"
     networks: [web]
     restart: unless-stopped
-
+    healthcheck:
+      test: ["CMD", "haproxy", "-c", "-f", "/usr/local/etc/haproxy/haproxy.cfg"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 volumes:
   db_data:
